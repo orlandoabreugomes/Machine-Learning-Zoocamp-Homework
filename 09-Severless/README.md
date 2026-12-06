@@ -17,7 +17,6 @@ The model and the sample image are frozen by SHA-256 checksums in `asset_manifes
 | `lambda_function.py` | Lambda handler: downloads an image from `image_url` and returns the prediction |
 | `smoke_test.py` | Quick check of `lambda_function.predict_image_url` without Docker |
 | `Dockerfile` | Lambda container image (`public.ecr.aws/lambda/python:3.13`, pinned by digest) |
-| `requirements.txt` | Packages for the local environment |
 | `requirements-lambda.txt` | Packages installed in the Lambda image (same pinned versions) |
 
 The model files (`*.onnx`, `*.onnx.data`) and `sample.jpeg` are **not stored in Git**. They are public and are downloaded with `download_assets.sh`.
@@ -107,11 +106,3 @@ The preprocessing is part of the model interface and must match exactly:
 | Q6 – `straight_probability` from the Lambda container | `0.728` (same as Q4) |
 
 **Q7 – Practical use.** A practical use of AWS Lambda is to keep machine learning models online without running a server all the time. You pay only when the model is called, and it scales automatically with the number of requests. This makes it a good fit for prototypes, small applications, and models with irregular traffic, such as an image classifier behind an API.
-
----
-
-## Note: the model output is a logit
-
-The ONNX graph is `Conv → ReLU → MaxPool → Flatten → Linear → ReLU → Linear → output`, with **no Sigmoid** at the end. The value returned as `straight_probability` is therefore a raw score (logit), not a calibrated probability. For the sample image it falls between 0 and 1 (0.728), but other images could give values outside that range, which would fail the `0 <= p <= 1` check in `smoke_test.py`. Applying a sigmoid would give about 0.674.
-
-The answers above use the reference output as given, as the homework requires.
